@@ -340,14 +340,7 @@ levelControlCustomLevel:
         beq @checkRightPressed
         dec customLevel
         jsr @changeLevel
-@checkRightPressed:
-        lda #BUTTON_RIGHT
-        jsr menuThrottle
-        beq @checkLeftPressed
-        lda #$0
-        sta levelControlMode
-        sta classicLevel
-        jsr @changeLevel
+@checkRightPressed: ; nothing to the right of this box
 @checkLeftPressed:
 
         lda newlyPressedButtons
@@ -451,7 +444,7 @@ levelControlNormal:
         lda #$01
         sta soundEffectSlot1Init
         lda classicLevel
-        beq @toCustomLevel
+        beq @checkDownPressed ; 0 is the left edge
         dec classicLevel
 @checkDownPressed:
         lda newlyPressedButtons

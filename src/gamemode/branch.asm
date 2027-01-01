@@ -9,7 +9,7 @@ branchOnGameMode:
             gameMode_practice, \
             gameMode_match, \
             gameMode_speedTest, \
-            gameMode_calibrate
+            gameMode_waitScreen
 
 .enum
 GAMEMODE_BOOTSCREEN

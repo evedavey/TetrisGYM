@@ -104,4 +104,5 @@ matchHomeWins: .res 1
 matchAwayWins: .res 1
 matchReplay: .res 1      ; 0 none, else format + 1
 matchHistory: .res 5     ; format, winner in high nybble
+matchLastSeed: .res 3    ; seed of the last game started
 matchVarsEnd:

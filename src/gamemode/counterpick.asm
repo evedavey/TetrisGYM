@@ -95,6 +95,20 @@ spr:    ldy oamStagingLength
         sty oamStagingLength
         rts
 
+; the blinking start pointer, two tiles
+pill:   lda frameCounter
+        and #$20
+        lsr
+        clc
+        adc #$96 ; $96/$97 then $A6/$A7
+        sta generalCounter3
+        ldx #0
+        jsr spr
+        inc generalCounter3
+        lda generalCounter3
+        ldx #0
+        jmp spr
+
 ; a = string number, 6 wide, attributes 1 (white)
 sprString:
         sta generalCounter
@@ -161,10 +175,11 @@ gameMode_gameTypeMenu:
         putText 12,6,txt2
         putText 13,6,txt3
         putText 15,6,txt4
+        putText 17,6,txtUndo
         jsr screenShow
 homeLoop:
         lda homeRow
-        cmp #5
+        cmp #6
         bcc @rowOk
         lda #0
         sta homeRow
@@ -175,7 +190,7 @@ homeLoop:
         cpx #2
         bcc @pill
         cpx #4
-        beq @pill
+        bcs @pill
         ldy spriteYOffset
         lda #23
         ldx #33
@@ -183,18 +198,7 @@ homeLoop:
         jmp @values
 @pill:  lda #24
         sta spriteXOffset
-        lda frameCounter
-        and #$20
-        lsr
-        clc
-        adc #$96 ; $96/$97 then $A6/$A7
-        sta generalCounter3
-        ldx #0
-        jsr spr
-        inc generalCounter3
-        lda generalCounter3
-        ldx #0
-        jsr spr
+        jsr pill
 @values:
         lda picksFlag
         ldx #160
@@ -216,7 +220,7 @@ homeLoop:
         sta homeMessage
         jsr sfxMove
         lda homeRow
-        cmp #5
+        cmp #6
         bcc @notDown
         lda #0
         sta homeRow
@@ -229,7 +233,7 @@ homeLoop:
         jsr sfxMove
         dec homeRow
         bpl @notUp
-        lda #4
+        lda #5
         sta homeRow
 @notUp:
         ldx homeRow
@@ -284,7 +288,28 @@ homeLoop:
         rts
 @notMatch:
         cmp #4
+        beq @wantReset
+        cmp #5
         bne @done
+        ; undo, with the same press-twice confirm
+        jsr canUndo
+        bcs @canUndo
+        jsr sfxError
+        jmp homeLoop
+@canUndo:
+        lda homeMessage
+        cmp #1
+        beq @undo
+        lda #1
+        sta homeMessage
+        jsr sfxMove
+        jmp homeLoop
+@undo:  jsr undoResult
+        lda #3
+        sta homeMessage
+        jsr sfxSelect
+        jmp homeLoop
+@wantReset:
         lda homeMessage
         cmp #1
         beq @reset
@@ -297,6 +322,57 @@ homeLoop:
         sta homeMessage
         jsr sfxSelect
 @done:  jmp homeLoop
+
+; carry set if there is a recorded result (or a replay call) to take back
+canUndo:
+        lda matchPhase
+        cmp #PHASE_PICK
+        beq @decided
+        cmp #PHASE_OVER
+        bne @no
+@decided:
+        lda matchGames
+        ora matchReplay
+        beq @no
+        sec
+        rts
+@no:    clc
+        rts
+
+; reopen the results screen for the last game
+undoResult:
+        ldx matchReplay
+        beq @result
+        dex
+        stx formatIndex
+        lda #0
+        sta matchReplay
+        beq @reopen
+@result:
+        dec matchGames
+        ldx matchGames
+        lda matchHistory,x
+        pha
+        and #$0F
+        sta formatIndex
+        lda #0
+        sta matchHistory,x
+        pla
+        lsr
+        lsr
+        lsr
+        lsr
+        tax
+        dec matchHomeWins,x
+@reopen:
+        lda #PHASE_RESULT
+        sta matchPhase
+        ldx #2
+@seed:  lda matchLastSeed,x
+        sta set_seed_input,x
+        dex
+        bpl @seed
+        jmp copyVarsToSram
 
 resetMatch:
         ldx #matchVarsEnd-matchPhase-1
@@ -596,12 +672,12 @@ pickScreen:
         ldx #RLE_NT_FORMAT_MENU
         jsr screenStart
         ; game number box
-        putText 3,2,txt11
-        putText 4,2,txt12
-        putText 5,2,txt13
+        putText 2,2,txt11
+        putText 3,2,txt12
+        putText 4,2,txt13
         lda #$20
         sta PPUADDR
-        lda #$88
+        lda #$68
         sta PPUADDR
         jsr drawGameNumber
         putText 3,22,txt14
@@ -644,7 +720,25 @@ pickScreen:
         jsr showHighScores
         jsr screenShow
 pickLoop:
-        ; seed digits
+        ; seed digits, red with USED under them if already played
+        jsr seedAttribute
+        stx generalCounter4
+        cpx #3
+        bne @fresh
+        lda #112
+        sta spriteXOffset
+        lda #72
+        sta spriteYOffset
+        ldy #0
+@used:  sty generalCounter5
+        lda usedText,y
+        ldx #3
+        jsr spr
+        ldy generalCounter5
+        iny
+        cpy #4
+        bne @used
+@fresh:
         lda #160
         sta spriteXOffset
         lda #63
@@ -661,7 +755,7 @@ pickLoop:
         lsr
         lsr
 @low:   and #$0F
-        ldx #1
+        ldx generalCounter4
         jsr spr
         ldy generalCounter5
         iny
@@ -701,6 +795,11 @@ pickLoop:
 @onFormat:
         lda matchReplay
         beq @formatArrows
+        lda #46
+        sta spriteXOffset
+        lda #91
+        sta spriteYOffset
+        jsr pill
         jmp @pointed
 @formatArrows:
         lda #50
@@ -910,6 +1009,21 @@ changeDigit: ; a = amount to add to the digit under the cursor
         sta set_seed_input,x
         jmp sfxMove
 
+seedAttribute: ; x = 3 (red) if this seed was just played, else 1
+        ldx #2
+@same:  lda set_seed_input,x
+        cmp matchLastSeed,x
+        bne @no
+        dex
+        bpl @same
+        lda set_seed_input
+        ora set_seed_input+1
+        beq @no
+        ldx #3
+        rts
+@no:    ldx #1
+        rts
+
 randomSeed:
         ldx #b_seed
         jsr generateNextPseudorandomNumber
@@ -943,6 +1057,12 @@ startMatchGame:
         sta fillType
         sta linecapHow ; killscreen x2
         sta gameModeState
+        ldx #2
+@remember:
+        lda set_seed_input,x
+        sta matchLastSeed,x
+        dex
+        bpl @remember
         jsr copyVarsToSram
         jsr preset
         lda #1
@@ -965,60 +1085,80 @@ startMatchGame:
         sta gameMode
         rts
 
-; ---------------- result
-resultScreen:
-        stagePatchThenWaitForNmi matchPalette
-        ldx #RLE_NT_FORMAT_MENU
-        jsr screenStart
-        putText 3,12,txt24
-        putText 6,12,txt25
-        jsr drawGameNumber
-        putText 8,8,txt26
-        putText 10,8,txt20
+; top left box during a match game, drawn with rendering off
+matchGameBox:
         jsr preset
         txa
         clc
         adc #8
         sta generalCounter4
         jsr stringPointer
-        ldy #>($2000+8*32+18)
-        ldx #<($2000+8*32+18)
+        lda #$20
+        sta PPUADDR
+        lda #$83
+        sta PPUADDR
+        ldy #0
+        lda (tmp1),y
+        iny
+        cmp #$FF
+        bne @fromStart
+        cmp (tmp1),y
+        beq @shift ; four characters: centre them
+@fromStart:
+        dey
+@shift: ldx #6
+@next:  cpy #6
+        bcc @char
+        lda #$FF
+        bne @put
+@char:  lda (tmp1),y
+@put:   sta PPUDATA
+        iny
+        dex
+        bne @next
+        rts
+
+; ---------------- result
+resultScreen:
+        stagePatchThenWaitForNmi matchPalette
+        ldx #RLE_NT_FORMAT_MENU
+        jsr screenStart
+        putText 3,12,txt24
+        putText 5,9,txtGame
+        jsr drawGameNumber
+        lda #$FF
+        sta PPUDATA
+        lda #$24
+        sta PPUDATA
+        jsr preset
+        txa
+        clc
+        adc #8
+        sta generalCounter4
+        jsr stringPointer
+        ldy #>($2000+5*32+17)
+        ldx #<($2000+5*32+17)
         jsr drawSix
-        lda #$21
-        sta PPUADDR
-        lda #$52
-        sta PPUADDR
-        lda set_seed_input
-        jsr twoDigsToPPU
-        lda set_seed_input+1
-        jsr twoDigsToPPU
-        lda set_seed_input+2
-        jsr twoDigsToPPU
-        jsr drawScoreLine12
-        putText 16,8,txt27
-        putText 14,6,txtWinner
+        lda #$E0 ; score on row 7
+        ldx #$20
+        jsr drawScore
+        putText 9,13,txtWinner
+        putText 10,8,txt21
+        putText 11,8,txt22
+        putText 12,8,txt23
+        putText 14,8,txt27
         jsr showHighScores
         jsr screenShow
 resultLoop:
-        lda #111
-        sta spriteYOffset
-        lda #36
-        sta spriteXOffset
-        lda #$27
-        ldx #0
-        jsr spr
         lda winnerSel
         clc
-        adc #3
-        cmp #3
-        bne @named
-        lda #7
-@named: ldx #152
-        ldy #111
+        adc #18 ; CHOOSE, HOME, AWAY, REPLAY
+        ldx #104
+        ldy #87
         jsr sprStringAt
-        lda #142
-        ldx #204
-        ldy #111
+        lda #50
+        ldx #198
+        ldy #87
         jsr arrows
         jsr updateAudioWaitForNmiAndResetOamStaging
         lda #BUTTON_B
@@ -1089,10 +1229,7 @@ resultLoop:
         lda #0
         sta matchReplay
         jsr firstAvailable
-@save:  lda #0 ; every game needs a fresh seed
-        sta set_seed_input
-        sta set_seed_input+1
-        sta set_seed_input+2
+@save:  lda #0 ; the seed stays loaded, shown as used
         sta focus
         jsr sfxSelect
         jsr copyVarsToSram
@@ -1123,20 +1260,30 @@ drawSix: ; y/x = ppu address, tmp1 = 6 tiles
         bne @next
         rts
 
-drawScoreLine12: ; "HOME n - n AWAY" on row 12
-        putText 12,8,txt28
-        lda #$21
+drawScore: ; a = low, x = high byte of the row. "HOME n - n AWAY"
+        sta generalCounter3
+        stx generalCounter2
+        lda #<txt28
+        sta tmp1
+        lda #>txt28
+        sta tmp2
+        lda generalCounter3
+        clc
+        adc #8
+        tax
+        ldy generalCounter2
+        jsr drawText
+        lda #13
+        ldx matchHomeWins
+        jsr @digit
+        lda #17
+        ldx matchAwayWins
+@digit: clc
+        adc generalCounter3
+        ldy generalCounter2
+        sty PPUADDR
         sta PPUADDR
-        lda #$8D
-        sta PPUADDR
-        lda matchHomeWins
-        sta PPUDATA
-        lda #$21
-        sta PPUADDR
-        lda #$91
-        sta PPUADDR
-        lda matchAwayWins
-        sta PPUDATA
+        stx PPUDATA
         rts
 
 ; ---------------- match over
@@ -1161,8 +1308,10 @@ overScreen:
 @lost:
         putText 8,15,txt33
 @said:
-        jsr drawScoreLine12
-        putText 24,9,txt34
+        lda #$80 ; score on row 12
+        ldx #$21
+        jsr drawScore
+        putText 24,6,txt34
         ; one line per game: number, format, winner
         lda #0
         sta generalCounter5
@@ -1238,9 +1387,9 @@ renderCounterpick:
         lda gameMode
         cmp #GAMEMODE_GAMETYPEMENU
         bne @notHome
-        lda #$22 ; row 17
+        lda #$22 ; row 19
         sta PPUADDR
-        lda #$26
+        lda #$66
         sta PPUADDR
         ldx #0
         ldy homeMessage
@@ -1333,9 +1482,10 @@ renderCounterpick:
         bne @copy
         rts
 
-homeRowY:  .byte 79,87,95,103,119
+homeRowY:  .byte 79,87,95,103,119,135
 setupRowY: .byte 79,103,119
 readyText: .byte 'R','E','A','D','Y'
+usedText:  .byte 'U','S','E','D'
 txt0: .byte $19,$1B,$0A,$0C,$1D,$12,$0C,$0E,$FE ; PRACTICE
 txt1: .byte $16,$0A,$1D,$0C,$11,$FE ; MATCH
 txt2: .byte $19,$12,$0C,$14,$1C,$FE ; PICKS
@@ -1343,7 +1493,7 @@ txt3: .byte $10,$18,$18,$0F,$22,$FF,$0F,$18,$18,$1D,$FE ; GOOFY FOOT
 txt4: .byte $1B,$0E,$1C,$0E,$1D,$FF,$16,$0A,$1D,$0C,$11,$FF,$1C,$0E,$1D,$1D,$12,$17,$10,$1C,$FE ; RESET MATCH SETTINGS
 txt5: .byte $1C,$0E,$1D,$1E,$19,$FE ; SETUP
 txt6: .byte $0B,$18,$1D,$11,$FF,$19,$15,$0A,$22,$0E,$1B,$1C,$FF,$0E,$17,$1D,$0E,$1B,$FE ; BOTH PLAYERS ENTER
-txt7: .byte $0D,$0E,$1C,$12,$10,$17,$0A,$1D,$12,$18,$17,$FE ; DESIGNATION
+txt7: .byte $22,$18,$1E,$FF,$0A,$1B,$0E,$FE ; YOU ARE
 txt8: .byte $0A,$20,$0A,$22,$FF,$0B,$0A,$17,$FE ; AWAY BAN
 txt9: .byte $11,$18,$16,$0E,$FF,$0B,$0A,$17,$FE ; HOME BAN
 txt10: .byte $1C,$1D,$0A,$1B,$1D,$FF,$1D,$18,$FF,$0B,$0E,$10,$12,$17,$FE ; START TO BEGIN
@@ -1370,8 +1520,10 @@ txt30: .byte $11,$18,$16,$0E,$FF,$20,$12,$17,$1C,$FE ; HOME WINS
 txt31: .byte $0A,$20,$0A,$22,$FF,$20,$12,$17,$1C,$FE ; AWAY WINS
 txt32: .byte $22,$18,$1E,$FF,$20,$12,$17,BOX_bang,$FE ; YOU WIN!
 txt33: .byte $10,$10,$FE ; GG
-txt34: .byte $1C,$1D,$0A,$1B,$1D,$FF,$0F,$18,$1B,$FF,$11,$18,$16,$0E,$FE ; START FOR HOME
+txt34: .byte $1C,$1D,$0A,$1B,$1D,$FF,$0F,$18,$1B,$FF,$16,$0A,$12,$17,$FF,$16,$0E,$17,$1E,$FE ; START FOR MAIN MENU
 txtWinner: .byte $20,$12,$17,$17,$0E,$1B,$FE
+txtUndo: .byte $1E,$17,$0D,$18,$FF,$15,$0A,$1C,$1D,$FF,$1B,$0E,$1C,$1E,$15,$1D,$FE
+txtGame: .byte $10,$0A,$16,$0E,$FF,$FE
 spriteStrings:
         .byte $FF,$FF,$10,$18,$15,$0D ; GOLD
         .byte $1C,$12,$15,$1F,$0E,$1B ; SILVER
@@ -1391,6 +1543,10 @@ spriteStrings:
         .byte $FF,$01,$08,$24,$02,$09 ; 18-29
         .byte $FF,$01,$09,$24,$02,$09 ; 19-29
         .byte $01,$09,$1D,$24,$03,$09 ; 19T-39
+        .byte $0C,$11,$18,$18,$1C,$0E ; CHOOSE
+        .byte $FF,$11,$18,$16,$0E,$FF ; HOME
+        .byte $FF,$0A,$20,$0A,$22,$FF ; AWAY
+        .byte $1B,$0E,$19,$15,$0A,$22 ; REPLAY
 reasonText:
         .byte $FF,$FF,$FF,$FF,$FF,$10,$18,$15,$0D,$FF,$FF,$FF,$FF,$FF ; GOLD
         .byte $FF,$FF,$FF,$FF,$1C,$12,$15,$1F,$0E,$1B,$FF,$FF,$FF,$FF ; SILVER
@@ -1402,6 +1558,7 @@ homeMessages:
         .byte $FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF,$FF ; 
         .byte $FF,$FF,$1C,$1D,$0A,$1B,$1D,$FF,$1D,$18,$FF,$0C,$18,$17,$0F,$12,$1B,$16,$FF,$FF ; START TO CONFIRM
         .byte $FF,$FF,$FF,$FF,$16,$0A,$1D,$0C,$11,$FF,$1B,$0E,$1C,$0E,$1D,$FF,$FF,$FF,$FF,$FF ; MATCH RESET
+        .byte $FF,$FF,$1B,$0E,$1C,$1E,$15,$1D,$FF,$1B,$0E,$18,$19,$0E,$17,$0E,$0D,$FF,$FF,$FF ; RESULT REOPENED
 presetBig: ; top row then bottom row
         ; 18-29
         .byte $FF,$FF,$74,$75,$88,$89,$95,$98,$78,$79,$8B,$8C,$FF,$FF

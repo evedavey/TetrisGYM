@@ -54,7 +54,7 @@ gameModeState_initGameBackground:
         jsr practiceGameBox
         jmp @labelDone
 @matchLabel:
-        jsr displayModeText
+        jsr matchGameBox
 @labelDone:
         jsr statisticsNametablePatch ; for input display
 

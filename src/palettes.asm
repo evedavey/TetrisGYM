@@ -27,7 +27,7 @@ setupPalette:
         .byte   $00
 matchPalette:
         .byte   $3F,$00
-        .byte   $1B
+        .byte   $1F
         .byte   $0F,$30,$38,$26
         .byte   $0F,$12,$12,$12
         .byte   $0F,$30,MENU_HIGHLIGHT_COLOR,$00
@@ -35,6 +35,7 @@ matchPalette:
         .byte   $0F,$17,$17,$17 ; brown pointers
         .byte   $0F,$30,$30,$30 ; white text
         .byte   $0F,$2A,$2A,$2A ; READY
+        .byte   $0F,$16,$16,$16 ; used seed
         .byte   $00
 practicePalette:
         .byte   $3F,$00
