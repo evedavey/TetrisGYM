@@ -86,32 +86,17 @@ writeRLE(
 );
 
 const format = [...buffer];
-for (let row = 6; row <= 16; row++)
+for (let row = 2; row <= 16; row++)
     for (let col = 3; col <= 28; col++) format[row * 32 + col] = 0xff;
-drawTiles(format, lookup, 'ĄąąąąąąĆ', 0);
-const box = format.slice(0, 8);
-format.splice(0, 8, ...buffer.slice(0, 8));
-const put = (row, tiles) => tiles.forEach((t, i) => (format[row * 32 + 12 + i] = t));
-put(6, box);
-put(7, [..."ćFORMATĈ"].map((c) => lookup.indexOf(c)));
-put(8, [..."ĉĊĊĊĊĊĊċ"].map((c) => lookup.indexOf(c)));
-const panel = (row, l, m, r) =>
-    [l, ...m.repeat(14), r].forEach(
-        (c, i) => (format[row * 32 + 8 + i] = c === " " ? 0xff : lookup.indexOf(c)),
-    );
-panel(10, "q", "w", "e");
-panel(11, "a", " ", "d");
-panel(12, "a", " ", "d");
-panel(13, "z", "x", "c");
 drawAttrs(format, [`
     2222222222222222
+    2222221111222222
     2222222222222222
     2222222222222222
     2222222222222222
+    2222333333332222
+    2222333333332222
     2222222222222222
-    2222000000002222
-    2222000000002222
-    2222000000002222
 `, `
     2000000000000002
     2000000000000002

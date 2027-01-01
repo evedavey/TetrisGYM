@@ -373,7 +373,7 @@ practiceSprites:
         beq @noValue
         lda pracRowY,x
         sta generalCounter4
-        lda #192
+        lda #200
         sta generalCounter2
         ldy pracVar,x
         lda pracRow,y
@@ -402,7 +402,7 @@ practiceSprites:
         ; level, in decimal
         lda pracLcY+2
         sta generalCounter4
-        lda #184
+        lda #192
         sta generalCounter2
         lda pracLinecapLevel
         ldx #0
@@ -419,7 +419,7 @@ practiceSprites:
         ; lines
         lda pracLcY+3
         sta generalCounter4
-        lda #168
+        lda #176
         sta generalCounter2
         lda pracLinecapLines
         jsr pracByte
@@ -444,7 +444,7 @@ pracShowString:
         clc
         adc generalCounter3
         tax
-        lda #160
+        lda #168
         sta generalCounter2
         lda #5
         sta generalCounter5
@@ -503,7 +503,17 @@ practiceGameBox:
         beq @right
 @name:  lda #$FF
         sta PPUDATA
-        jsr practiceName
+        lda pracRow
+        cmp #5
+        bne @short
+        ldy #0
+@long:  lda droughtName,y
+        sta PPUDATA
+        iny
+        cpy #7
+        bne @long
+        beq @right
+@short: jsr practiceName
         lda #$FF
         sta PPUDATA
 @right: lda practiceBoxRight,x
@@ -557,3 +567,5 @@ practiceNames:
         .byte $1D,$0A,$19,$1A,$1D,$22 ; TAPQTY
         .byte $0C,$14,$1B,$0B,$1B,$0D ; CKRBRD
         .byte $14,$12,$15,$15,$21,$02 ; KILLX2
+droughtName:
+        .byte $0D,$1B,$18,$1E,$10,$11,$1D

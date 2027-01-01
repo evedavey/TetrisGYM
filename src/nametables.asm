@@ -2,24 +2,24 @@
     RLE_NT_ROCKET
     RLE_NT_GAME
     RLE_NT_GAME_MENU
-    RLE_NT_LEGAL
     RLE_NT_LEVEL_MENU
     RLE_NT_HIGH_SCORE
     RLE_NT_FORMAT_MENU
     RLE_NT_PRACTICE
     RLE_NT_LINECAP
+    RLE_NT_BLANK
 .endenum
 
 rleNametables:
     .addr rocket_nametable
     .addr game_nametable
     .addr game_type_menu_nametable
-    .addr legal_nametable
     .addr level_menu_nametable
     .addr enter_high_score_nametable
     .addr format_menu_nametable
     .addr practice_menu_nametable
     .addr practice_linecap_nametable
+    .addr match_blank_nametable
 
 loadRleNametableXToTmp:
         txa
@@ -41,14 +41,14 @@ enter_high_score_nametable: ; RLE
         .incbin "nametables/enter_high_score_nametable_practise.bin"
 rocket_nametable: ; RLE
         .incbin "nametables/rocket_nametable.bin"
-legal_nametable: ; RLE
-        .incbin "nametables/legal_nametable.bin"
 format_menu_nametable: ; RLE
         .incbin "nametables/format_menu_nametable_practise.bin"
 practice_menu_nametable: ; RLE
         .incbin "nametables/practice_menu_nametable_practise.bin"
 practice_linecap_nametable: ; RLE
         .incbin "nametables/practice_linecap_nametable_practise.bin"
+match_blank_nametable: ; RLE
+        .incbin "nametables/match_blank_nametable_practise.bin"
 titleNametablePatch: ; stripe
         .byte $21, $69, $4, $1D, $12, $1D, $15, $E
         .byte $0

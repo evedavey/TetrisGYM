@@ -92,3 +92,16 @@ buggedModifier: .res 1 ; bug offset
 picksFlag: .res 1
 formatIndex: .res 1
 
+
+; best of 5 progress (saved, cleared by RESET MATCH SETTINGS)
+matchPhase: .res 1
+matchDesignation: .res 1 ; 0 home, 1 away
+matchDivision: .res 1
+matchAwayBan: .res 1     ; 0 none, else format + 1
+matchHomeBan: .res 1
+matchGames: .res 1
+matchHomeWins: .res 1
+matchAwayWins: .res 1
+matchReplay: .res 1      ; 0 none, else format + 1
+matchHistory: .res 5     ; format, winner in high nybble
+matchVarsEnd:

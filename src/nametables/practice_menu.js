@@ -12,7 +12,7 @@ const code = (c) =>
 // border tiles are the same as the home screen's
 const border = require("./party_border.json");
 
-function screen(name, lines) {
+function screen(name, lines, title = "PRACTICE") {
     const buffer = blankNT();
     for (let row = 0; row < 30; row++) {
         buffer[row * 32 + 1] = border.left;
@@ -20,7 +20,7 @@ function screen(name, lines) {
     }
     const text = (row, col, string) =>
         [...string].forEach((c, i) => (buffer[row * 32 + col + i] = code(c)));
-    text(3, 12, "PRACTICE");
+    text(3, 12, title);
     lines.forEach(([row, label]) => text(row, 6, label));
     const red = ["2222222222222222", "2222000000002222"];
     const plain = "2222222222222222";
@@ -39,3 +39,5 @@ screen("practice_menu", [
 screen("practice_linecap", [
     [10, "LINECAP"], [12, "LINECAP HOW"], [14, "LINECAP LEVEL"], [16, "LINECAP LINES"],
 ]);
+
+screen("match_blank", [], "");

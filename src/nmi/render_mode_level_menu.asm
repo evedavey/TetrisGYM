@@ -1,7 +1,8 @@
 render_mode_level_menu:
-        lda seedEnabled
+        lda gameMode
+        cmp #GAMEMODE_LEVELMENU
         beq @levelScreen
-        jsr renderFormat
+        jsr renderCounterpick
         rts ; resetScroll happens in the NMI handler
 @levelScreen:
         lda renderFlags

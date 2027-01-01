@@ -132,10 +132,6 @@ levelMenuLinecapInfo:
 
 
 gameMode_levelMenu_processPlayer1Navigation:
-        lda seedEnabled
-        beq @practice
-        jmp formatScreen
-@practice:
         ; this copying is an artefact of the original
         lda newlyPressedButtons_player1
         sta newlyPressedButtons
@@ -565,4 +561,3 @@ levelToSpriteXOffset:
 musicSelectionTable:
         .byte   $03,$04,$05,$FF,$06,$07,$08,$FF
 
-.include "gamemode/formatscreen.asm"

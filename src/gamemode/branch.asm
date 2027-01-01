@@ -7,7 +7,7 @@ branchOnGameMode:
             gameMode_levelMenu, \
             gameMode_playAndEndingHighScore_jmp, \
             gameMode_practice, \
-            gameMode_playAndEndingHighScore_jmp, \
+            gameMode_match, \
             gameMode_speedTest, \
             gameMode_calibrate
 
@@ -18,7 +18,7 @@ GAMEMODE_GAMETYPEMENU
 GAMEMODE_LEVELMENU
 GAMEMODE_PLAY
 GAMEMODE_PRACTICE
-GAMEMODE_UNUSED2
+GAMEMODE_MATCH
 GAMEMODE_SPEEDTEST
 GAMEMODE_CALIBRATE
 .endenum
@@ -26,7 +26,8 @@ GAMEMODE_CALIBRATE
 
 
 .include "bootscreen.asm"
-.include "waitscreen.asm"
+gameMode_waitScreen:
+        rts
 .include "../menu/menu.asm"
 .include "levelmenu.asm"
 

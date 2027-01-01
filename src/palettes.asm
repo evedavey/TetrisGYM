@@ -15,6 +15,27 @@ gamePalette:
         .byte   $0F,$2C,$16,$29
         .byte   $0F,$2A,$27,$16
         .byte   $00
+setupPalette:
+        .byte   $3F,$00
+        .byte   $17
+        .byte   $0F,$12,$12,$12 ; blue title
+        .byte   $0F,$17,$27,$37
+        .byte   $0F,$30,$12,$00
+        .byte   $0F,$22,$2A,$28
+        .byte   $0F,$17,$17,$17
+        .byte   $0F,$30,$30,$30
+        .byte   $00
+matchPalette:
+        .byte   $3F,$00
+        .byte   $1B
+        .byte   $0F,$30,$38,$26
+        .byte   $0F,$12,$12,$12
+        .byte   $0F,$30,MENU_HIGHLIGHT_COLOR,$00
+        .byte   $0F,$30,$38,$26 ; format panel
+        .byte   $0F,$17,$17,$17 ; brown pointers
+        .byte   $0F,$30,$30,$30 ; white text
+        .byte   $0F,$2A,$2A,$2A ; READY
+        .byte   $00
 practicePalette:
         .byte   $3F,$00
         .byte   $17
@@ -27,12 +48,13 @@ practicePalette:
         .byte   $00
 titlePalette:
         .byte   $3F,$00
-        .byte   $13
+        .byte   $17
         .byte   $0F,$30,$38,$17 ; bg: logo and bird
         .byte   $0F,$17,$27,$37
         .byte   $0F,$30,MENU_HIGHLIGHT_COLOR,$00
         .byte   $0F,$22,$2A,$28
         .byte   $0F,$17,$17,$17 ; sprite: brown choosers
+        .byte   $0F,$30,$30,$30 ; white values
         .byte   $00
 menuPalette:
         .byte   $3F,$00

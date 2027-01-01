@@ -150,7 +150,6 @@ endingLoop:
         jsr updateAudioWaitForNmiAndResetOamStaging
         jsr handleRocket
 
-        jsr showQualWait
 
         lda screenStage
         bne @waitEnd
