@@ -153,12 +153,16 @@ pickTetriminoSeed:
 @notZero:
         clc
         adc #3
-        sta tmp3 ; step + 1 in tmp3
+        pha ; step + 1, kept on the stack: the NMI writes tmp3
         ldx #set_seed
 @loop:
         jsr generateNextPseudorandomNumber
-        dec tmp3
+        pla
+        sec
+        sbc #1
+        pha
         bne @loop
+        pla
 @compatMode:
 
         inc set_seed+2 ; 'spawnCount'

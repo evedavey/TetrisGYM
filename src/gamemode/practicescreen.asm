@@ -249,6 +249,13 @@ practiceStart:
         sta droughtModifier
         lda pracTapQty
         sta tapqtyModifier
+        ; G and above: same heights, no line clear animation (as in v6)
+        ldy #0
+        cmp #$10
+        bcc @animated
+        iny
+@animated:
+        sty noLineClearDelayFlag
 
         ldx pracRow
         lda pracMode,x
@@ -474,7 +481,7 @@ pracMode:
 pracVar:
         .byte pracRow-pracRow,pracTypeB-pracRow,pracQtap-pracRow,pracTransition-pracRow,pracFloor-pracRow,pracDrought-pracRow,pracTapQty-pracRow,pracChecker-pracRow,pracRow-pracRow,pracRow-pracRow,pracLinecapWhen-pracRow
 pracMax: ; v6 limits, 0 = no setting
-        .byte 0,8,32,16,12,18,15,8,0,0,2
+        .byte 0,8,32,16,12,18,31,8,0,0,2
 pracRowY:
         .byte 79,87,95,103,111,119,127,135,143,151,167
 pracLcY:

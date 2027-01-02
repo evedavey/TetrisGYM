@@ -1043,6 +1043,10 @@ randomSeed:
 @ok:    jmp sfxMove
 
 startMatchGame:
+        lda #0 ; nothing saved on the cart may alter the sequence
+        sta palpepFlag
+        sta splitSquareFlag
+        sta noLineClearDelayFlag
         ; the result screen is saved as the next step, so a reset or
         ; power cut mid game comes back there (choose REPLAY)
         lda #PHASE_RESULT
