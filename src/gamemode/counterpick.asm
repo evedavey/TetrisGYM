@@ -23,6 +23,8 @@ homeRow = activeRow
 focus = activeColumn    ; setup: row. match: 0 SEED, 1-6 digit, 7 format
 winnerSel = menuStackPtr
 homeMessage = vramRow
+birdIndex = originalY
+birdTimer = menuStack ; frames left of the READY hop
 PHASE_SETUP = 0
 PHASE_PICK = 1
 PHASE_RESULT = 2
@@ -719,6 +721,8 @@ pickScreen:
         putText 13,8,txt23
         jsr showHighScores
         jsr screenShow
+        lda #0
+        sta birdTimer
 pickLoop:
         ; seed digits, red with USED under them if already played
         jsr seedAttribute
@@ -824,6 +828,23 @@ pickLoop:
         cpy #5
         bne @ready
 @notReady:
+        ; the bird is always there, and hops for half a second after READY
+        lda birdTimer
+        lsr
+        lsr
+        tax
+        lda birdTimer
+        beq @sitting
+        dec birdTimer
+@sitting:
+        lda #90
+        sec
+        sbc hopHeight,x
+        tay
+        ldx #206
+        lda #0
+        sta generalCounter2
+        jsr drawBird
         jsr updateAudioWaitForNmiAndResetOamStaging
 
         lda #BUTTON_SELECT
@@ -838,7 +859,11 @@ pickLoop:
         lda heartsAndReady
         eor #$80
         sta heartsAndReady
-        jsr sfxMove
+        and #$80
+        beq @noHop
+        lda #31
+        sta birdTimer
+@noHop: jsr sfxMove
         jmp pickLoop
 @notSelect:
         lda #BUTTON_B
@@ -1122,6 +1147,63 @@ matchGameBox:
         bne @next
         rts
 
+; x = left, y = top, generalCounter2 = how far the head droops
+; a (drawBirdFacing) = $40 to mirror
+drawBird:
+        lda #0
+drawBirdFacing:
+        sta generalCounter5
+        stx generalCounter3
+        sty generalCounter4
+        ldx #0
+@tile:  lda birdTiles,x ; column * 8
+        pha
+        lda generalCounter5
+        beq @facing
+        pla
+        eor #$18 ; 0,8,16,24 -> 24,16,8,0
+        pha
+@facing:
+        pla
+        clc
+        adc generalCounter3
+        sta spriteXOffset
+        lda birdTiles+1,x ; row * 8
+        cmp #8
+        bne @body
+        clc ; the head's lower half sags half as far
+        pha
+        lda generalCounter2
+        lsr
+        sta generalCounter
+        pla
+        adc generalCounter
+        bne @height
+@body:  cmp #0
+        bne @height
+        lda generalCounter2
+@height:
+        clc
+        adc generalCounter4
+        sta spriteYOffset
+        lda generalCounter5
+        ora #$01 ; white and brown palette
+        pha
+        lda birdTiles+2,x
+        sta generalCounter
+        pla
+        stx birdIndex
+        tax
+        lda generalCounter
+        jsr spr
+        ldx birdIndex
+        inx
+        inx
+        inx
+        cpx #birdTilesEnd-birdTiles
+        bne @tile
+        rts
+
 ; ---------------- result
 resultScreen:
         stagePatchThenWaitForNmi matchPalette
@@ -1380,6 +1462,41 @@ overScreen:
         bne @game
         jsr screenShow
 overLoop:
+        lda matchHomeWins ; designation 0 = home, 1 = away
+        cmp #3
+        lda #0
+        bcs @homeWon
+        lda #1
+@homeWon:
+        cmp matchDesignation
+        bne @slump
+        lda frameCounter ; dance: bounce and turn about
+        lsr
+        lsr
+        and #$07
+        tax
+        lda frameCounter
+        and #$40
+        sta generalCounter5
+        lda #192
+        sec
+        sbc hopHeight,x
+        tay
+        lda #0
+        beq @show
+@slump: lda #0 ; head down, slow sigh
+        sta generalCounter5
+        ldy #4
+        lda frameCounter
+        and #$40
+        beq @sigh
+        iny
+@sigh:  tya
+        ldy #192
+@show:  sta generalCounter2
+        lda generalCounter5
+        ldx #204
+        jsr drawBirdFacing
         jsr updateAudioWaitForNmiAndResetOamStaging
         lda #BUTTON_START+BUTTON_B
         jsr pressed
@@ -1486,6 +1603,22 @@ renderCounterpick:
         bne @copy
         rts
 
+hopHeight: .byte 0,3,6,8,8,6,3,0
+birdTiles:
+        .byte 8,0,$E8
+        .byte 16,0,$E9
+        .byte 24,0,$EA
+        .byte 8,8,$EB
+        .byte 16,8,$EC
+        .byte 24,8,$ED
+        .byte 0,16,$EE
+        .byte 8,16,$F0
+        .byte 16,16,$F1
+        .byte 24,16,$F2
+        .byte 0,24,$F3
+        .byte 8,24,$F4
+        .byte 16,24,$F5
+birdTilesEnd:
 homeRowY:  .byte 79,87,95,103,119,135
 setupRowY: .byte 79,103,119
 readyText: .byte 'R','E','A','D','Y'

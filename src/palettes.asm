@@ -23,7 +23,7 @@ setupPalette:
         .byte   $0F,$30,$12,$00
         .byte   $0F,$22,$2A,$28
         .byte   $0F,$17,$17,$17
-        .byte   $0F,$30,$30,$30
+        .byte   $0F,$30,$30,$17
         .byte   $00
 matchPalette:
         .byte   $3F,$00
@@ -33,7 +33,7 @@ matchPalette:
         .byte   $0F,$30,MENU_HIGHLIGHT_COLOR,$00
         .byte   $0F,$30,$38,$26 ; format panel
         .byte   $0F,$17,$17,$17 ; brown pointers
-        .byte   $0F,$30,$30,$30 ; white text
+        .byte   $0F,$30,$30,$17 ; white text
         .byte   $0F,$2A,$2A,$2A ; READY
         .byte   $0F,$16,$16,$16 ; used seed
         .byte   $00
